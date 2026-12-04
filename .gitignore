@@ -1,0 +1,19 @@
+# 실행 중 생기는 자료 (사용자별 · 업로드 원문 · 결과물)
+work/
+jobs/
+outputs/
+ideas/
+input/owners.json
+input/pcp/*
+!input/pcp/.gitkeep
+input/수요목록.csv.bak
+
+# ODA 사업목록 엑셀(약 32MB)과 검색 캐시는 각자 내려받는다 — input/ref/README.md 참고
+input/ref/*.xlsx
+input/ref/.cache_*
+
+__pycache__/
+*.pyc
+.venv/
+.env
+.claude/settings.local.json

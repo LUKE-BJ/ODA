@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ODA_IDEA_search 열기</title>
+<style>
+  :root{--navy:#053e84;--deep:#0a2f63;--ink:#1f2630;--muted:#6b7380;--bg:#eef1f5;--panel:#fff;--line:#e6eaf0;--ok:#1f7a4d;--warn:#c9553f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+  .hero{background:linear-gradient(120deg,var(--deep),var(--navy) 60%,#2f6fcf 130%);color:#fff;padding:40px 24px 90px}
+  .hero h1{margin:0 auto;max-width:720px;font-size:26px;letter-spacing:-.03em;line-height:1.35}
+  .card{max-width:720px;margin:-60px auto 24px;background:var(--panel);border-radius:20px;padding:26px 26px 22px;box-shadow:0 8px 24px rgba(16,40,80,.08);border:1px solid var(--line)}
+  .status{display:flex;align-items:center;gap:10px;font-weight:700}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--muted);flex:none}
+  .dot.ok{background:var(--ok)} .dot.wait{background:var(--warn);animation:blink 1.2s infinite}
+  @keyframes blink{50%{opacity:.35}}
+  ol{padding-left:20px;margin:16px 0 0} li{margin:6px 0}
+  code{background:#f3f5f8;padding:1px 6px;border-radius:5px}
+  a.btn,button{display:inline-block;font:inherit;font-size:15px;font-weight:700;padding:10px 22px;border-radius:22px;border:0;background:#1d3f74;color:#fff;text-decoration:none;cursor:pointer;margin-top:16px}
+  .muted{color:var(--muted);font-size:14px}
+  @media (max-width:600px){.hero{padding:28px 16px 80px}.card{margin:-56px 16px 24px}}
+</style>
+</head>
+<body>
+<div class="hero"><h1>ODA_IDEA_search<br>수요(아이디어)를 올리면 동향, 유사사례, 기대효과까지 검토하여 관련 참고자료 도출</h1></div>
+<div class="card">
+  <div class="status"><span class="dot wait" id="dot"></span><span id="msg">프로그램이 켜져 있는지 확인하는 중…</span></div>
+  <div id="guide" hidden>
+    <ol>
+      <li>이 폴더의 <code>start_windows.bat</code>을 더블클릭해 프로그램을 켭니다. (처음 한 번은 필요한 파이썬 패키지를 설치합니다)</li>
+      <li>검은 창이 뜨고 <code>http://127.0.0.1:5173</code>이 보이면 켜진 것입니다. 그 창은 닫지 마세요.</li>
+      <li>이 페이지가 자동으로 작업 화면으로 넘어갑니다.</li>
+    </ol>
+    <p class="muted">처음 쓰는 경우 Claude Code 로그인(<code>claude</code> 실행 후 <code>/login</code>)과 ODA 사업목록 엑셀(<code>input/ref/README.md</code> 참고)이 필요합니다.</p>
+    <button id="retry">다시 확인</button>
+  </div>
+  <a class="btn" id="go" href="http://127.0.0.1:5173">작업 화면 열기</a> <span class="muted">자동으로 넘어가지 않으면 이 버튼을 누르세요.</span>
+</div>
+<script>
+const URL_APP = "http://127.0.0.1:5173";
+async function ping() {
+  try {
+    await fetch(URL_APP + "/api/state", {mode: "no-cors", cache: "no-store"});
+    return true;
+  } catch (e) { return false; }
+}
+async function check() {
+  const up = await ping();
+  const dot = document.getElementById("dot"), msg = document.getElementById("msg");
+  if (up) {
+    dot.className = "dot ok"; msg.textContent = "프로그램이 켜져 있습니다. 작업 화면으로 이동합니다…";
+    document.getElementById("guide").hidden = true;
+    location.href = URL_APP;
+  } else {
+    dot.className = "dot wait"; msg.textContent = "프로그램이 아직 꺼져 있습니다.";
+    document.getElementById("guide").hidden = false;
+  }
+  return up;
+}
+document.getElementById("retry").onclick = check;
+check().then(up => { if (!up) { const t = setInterval(async () => { if (await check()) clearInterval(t); }, 2000); } });
+</script>
+</body>
+</html>

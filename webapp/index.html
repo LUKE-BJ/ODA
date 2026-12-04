@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ODA 수요분석 작업대</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* odakorea.go.kr의 색 · 서체 · 모양을 차용 (로고 · 정부 표시는 쓰지 않음) */
+:root{
+  --navy:#053e84;--navy-deep:#0a2f63;--navy-btn:#1d3f74;--coral:#c9553f;--sky:#e8f0fb;
+  --bg:#eef1f5;--header:#ffffff;--panel:#ffffff;--ink:#1f2630;--text:#38404c;--muted:#6b7380;
+  --line:#c9d0da;--soft-line:#e6eaf0;--soft:#f3f6fa;--accent:var(--navy-btn);--accent-ink:#ffffff;
+  --done:#1f7a4d;--hold:#c9553f;--todo:#d3d9e1;--run:#0b5cc0;--code:#f3f5f8;
+  --shadow:0 1px 2px rgba(16,40,80,.05),0 8px 24px rgba(16,40,80,.07);
+}
+:root[data-theme="dark"]{
+  --bg:#12161c;--header:#1a2028;--panel:#1f262f;--ink:#e8ecf1;--text:#d3d9e0;--muted:#98a2ae;--sky:#22324a;
+  --line:#4a5562;--soft-line:#2e3742;--soft:#253040;--accent:#5d8fd8;--accent-ink:#0d1520;--navy:#5d8fd8;--coral:#e07a63;
+  --done:#5cc38d;--hold:#e07a63;--todo:#3e4752;--run:#7fb0f0;--code:#171d25;--shadow:none;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+
+/* 상단 안내 줄 + 헤더 */
+.topbar{background:var(--navy-deep);color:#b9c9e2;font-size:12.5px;padding:6px 32px;display:flex;gap:16px;align-items:center}
+.topbar b{color:#fff;font-weight:500}.topbar .grow{flex:1}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 32px;background:var(--header);border-bottom:1px solid var(--soft-line);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,var(--navy) 0%,#2f6fcf 100%);position:relative;flex:none}
+.mark:after{content:"";position:absolute;inset:9px;border:2.5px solid #fff;border-radius:50%;border-right-color:transparent;transform:rotate(-30deg)}
+header h1{font-size:21px;margin:0;font-weight:700;color:var(--ink);letter-spacing:-.03em}
+header h1 small{display:block;font-size:12px;font-weight:400;color:var(--muted);letter-spacing:0;margin-top:-2px}
+.chip{font-size:12.5px;padding:3px 12px;border-radius:20px;border:1px solid var(--line);color:var(--muted);background:var(--panel)}
+.chip.ok{color:var(--done);border-color:color-mix(in srgb,var(--done) 45%,transparent);background:color-mix(in srgb,var(--done) 8%,var(--panel))}
+.chip.warn{color:var(--hold);border-color:color-mix(in srgb,var(--hold) 45%,transparent);background:color-mix(in srgb,var(--hold) 8%,var(--panel))}
+
+/* 히어로 */
+.hero{background:linear-gradient(120deg,var(--navy-deep) 0%,var(--navy) 60%,#2f6fcf 130%);color:#fff;padding:34px 32px 78px}
+.hero .in{max-width:1440px;margin:0 auto;display:flex;gap:28px;align-items:flex-end;flex-wrap:wrap}
+.hero h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.3}
+.hero p{margin:6px 0 0;color:#cfdcf0;font-size:15px;max-width:640px}
+.hero .grow{flex:1}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:10px 18px;min-width:104px;backdrop-filter:blur(4px)}
+.stat b{display:block;font-size:24px;line-height:1.2;font-weight:700}
+.stat span{font-size:12.5px;color:#cfdcf0}
+
+main{display:grid;grid-template-columns:380px 1fr;gap:22px;padding:0 32px 32px;max-width:1440px;margin:0 auto}
+@media (max-width:900px){main{grid-template-columns:1fr;padding:0 16px 24px}header,.hero,.topbar{padding-left:16px;padding-right:16px}}
+.card{background:var(--panel);border-radius:20px;padding:24px 24px 22px;margin-bottom:22px;box-shadow:var(--shadow);border:1px solid var(--soft-line)}
+.card h2{font-size:18px;margin:0 0 14px;color:var(--ink);font-weight:700;letter-spacing:-.02em;line-height:1.35;display:flex;align-items:center;gap:10px}
+.card h2:before{content:"";width:5px;height:18px;border-radius:3px;background:var(--navy);flex:none}
+label{display:block;font-size:13px;font-weight:500;color:var(--muted);margin:14px 0 6px}
+input[type=text],textarea{width:100%;padding:10px 16px;border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--ink);font:inherit;font-size:15px;transition:border-color .15s,box-shadow .15s}
+textarea{min-height:120px;resize:vertical;border-radius:18px}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px color-mix(in srgb,var(--navy) 18%,transparent)}
+input[type=file]{width:100%;font-size:14px;color:var(--muted);padding:12px;border:1.5px dashed var(--line);border-radius:16px;background:var(--soft)}
+input[type=file]::file-selector-button{font:inherit;font-size:14px;padding:6px 16px;margin-right:10px;border-radius:20px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button{font:inherit;font-size:14px;font-weight:500;padding:9px 20px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;transition:all .15s}
+button:hover{border-color:var(--navy);color:var(--navy);transform:translateY(-1px)}
+button.primary{background:linear-gradient(180deg,#2a5191,var(--navy-btn));color:var(--accent-ink);border-color:var(--navy-btn);font-weight:700;box-shadow:0 4px 12px rgba(29,63,116,.28)}
+button.primary:hover{filter:brightness(1.1);color:var(--accent-ink)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+a{color:var(--navy);font-weight:500}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.list{list-style:none;margin:0;padding:0}
+.list li{padding:12px 14px;border-radius:14px;cursor:pointer;border:1px solid transparent;margin-bottom:4px;transition:background .15s}
+.list li:hover{background:var(--soft)}
+.list li.sel{border-color:color-mix(in srgb,var(--navy) 55%,transparent);background:var(--sky)}
+.list .t{font-weight:700;font-size:15.5px;color:var(--ink)}
+.list .s{font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.steps{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+.dot{width:14px;height:6px;border-radius:3px;background:var(--todo)}
+.dot.done{background:var(--done)}.dot.hold{background:var(--hold)}
+.tracker{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 6px}
+.step{font-size:12.5px;padding:4px 12px;border-radius:20px;border:1px solid var(--soft-line);color:var(--muted);background:var(--soft)}
+.step.done{border-color:color-mix(in srgb,var(--done) 50%,transparent);color:var(--done);background:color-mix(in srgb,var(--done) 8%,var(--panel));font-weight:500}
+.step.hold{border-color:var(--hold);color:var(--hold);background:color-mix(in srgb,var(--hold) 8%,var(--panel));font-weight:700}
+.status{font-size:13.5px;color:var(--muted);margin-top:8px}
+.status.running{color:var(--run)}.status.failed{color:var(--hold)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-top:20px;padding-bottom:0;border-bottom:1px solid var(--soft-line)}
+.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);padding:8px 14px;font-size:15px;font-weight:500;box-shadow:none;transform:none}
+.tabs button:hover{color:var(--navy)}
+.tabs button.on{border-bottom-color:var(--coral);color:var(--ink);font-weight:700}
+.doc{padding:10px 2px;overflow-x:auto;color:var(--text)}
+.doc table{border-collapse:collapse;margin:12px 0;font-size:14px;min-width:100%;border-top:2px solid var(--navy)}
+.doc th,.doc td{border-bottom:1px solid var(--soft-line);padding:9px 12px;vertical-align:top;text-align:left}
+.doc th{background:var(--soft);color:var(--ink);font-weight:700}
+.doc tr:hover td{background:color-mix(in srgb,var(--sky) 55%,transparent)}
+.doc h1{font-size:22px;color:var(--ink);letter-spacing:-.02em}.doc h2{font-size:18px;margin-top:28px;color:var(--ink);padding-left:10px;border-left:4px solid var(--navy)}
+.doc code{background:var(--code);padding:1px 6px;border-radius:5px;font-size:.9em}
+.doc blockquote{margin:12px 0;padding:10px 16px;border-left:4px solid var(--coral);background:var(--soft);color:var(--text);border-radius:0 12px 12px 0}
+pre.log{background:var(--code);padding:16px;border-radius:14px;white-space:pre-wrap;font-size:13px;max-height:60vh;overflow:auto;margin:12px 0 0;color:var(--text)}
+.empty{color:var(--muted);font-size:15px;padding:56px 4px;text-align:center}
+.warnbox{font-size:14px;padding:12px 16px;border-radius:14px;background:var(--sky);color:var(--ink);margin-top:12px;border-left:4px solid var(--navy)}
+.ph{color:var(--hold);font-size:13px}
+
+/* 개요 표 카드: 히어로와 겹치게 */
+.ovwrap{max-width:1440px;margin:-52px auto 22px;padding:0 32px;position:relative}
+@media (max-width:900px){.ovwrap{padding:0 16px}}
+.ovwrap .card{margin-bottom:0}
+.ovhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ovhead h2{margin:0}.grow{flex:1}
+.ovscroll{overflow-x:auto;margin:14px 0 8px;border-radius:12px}
+.ovt{border-collapse:collapse;font-size:14px;min-width:100%;border-top:2px solid var(--navy)}
+.ovt th,.ovt td{border-bottom:1px solid var(--soft-line);padding:10px 12px;vertical-align:top;text-align:left}
+.ovt th{background:var(--soft);color:var(--ink);white-space:nowrap;font-weight:700;font-size:13.5px}
+.ovt td:first-child{font-weight:700;color:var(--navy);white-space:nowrap}
+.ovt td.na{color:var(--muted)}.ovt tr.rw{cursor:pointer}.ovt tr.rw:hover td{background:var(--sky)}
+a.btn{display:inline-block;font-size:13.5px;font-weight:500;padding:7px 16px;border-radius:20px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;transition:all .15s}
+a.btn:hover{border-color:var(--navy);color:var(--navy);transform:translateY(-1px)}
+footer{background:var(--navy-deep);color:#b9c9e2;font-size:13px;padding:22px 32px;margin-top:8px}
+:root[data-theme="dark"] footer{background:#0b1522}
+/* 진행 시각화 */
+.list li.item{display:flex;gap:12px;align-items:center}
+.meta{min-width:0;flex:1}
+.list .t{display:flex;align-items:center;gap:8px}
+.ring{position:relative;width:44px;height:44px;flex:none}
+.ring svg{display:block}
+.ring span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--ink)}
+.badge{font-size:11.5px;font-weight:500;padding:1px 9px;border-radius:20px;background:var(--soft);color:var(--muted);border:1px solid var(--soft-line)}
+.badge.done{color:var(--done);background:color-mix(in srgb,var(--done) 10%,var(--panel));border-color:color-mix(in srgb,var(--done) 35%,transparent)}
+.badge.running{color:var(--run);background:color-mix(in srgb,var(--run) 10%,var(--panel));border-color:color-mix(in srgb,var(--run) 35%,transparent)}
+.badge.hold{color:var(--hold);background:color-mix(in srgb,var(--hold) 10%,var(--panel));border-color:color-mix(in srgb,var(--hold) 35%,transparent)}
+.mini{display:flex;gap:3px;margin-top:7px}
+.mini .seg{flex:1;height:6px;border-radius:3px;background:var(--todo)}
+.mini .seg.done{background:var(--done)}.mini .seg.hold{background:var(--hold)}
+.mini .seg.running{background:linear-gradient(90deg,var(--run) 0%,color-mix(in srgb,var(--run) 30%,var(--todo)) 50%,var(--run) 100%);background-size:200% 100%;animation:flow 1.4s linear infinite}
+@keyframes flow{to{background-position:-200% 0}}
+.pipe{display:flex;align-items:flex-start;margin:18px 0 8px;overflow-x:auto;padding:4px 2px 6px}
+.node{display:flex;flex-direction:column;align-items:center;min-width:74px;text-align:center}
+.bub{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;background:var(--soft);color:var(--muted);border:2px solid var(--soft-line)}
+.node.done .bub{background:var(--done);color:#fff;border-color:var(--done)}
+.node.running .bub{background:var(--panel);color:var(--run);border-color:var(--run);box-shadow:0 0 0 0 color-mix(in srgb,var(--run) 45%,transparent);animation:pulse 1.6s ease-out infinite}
+.node.hold .bub{background:color-mix(in srgb,var(--hold) 12%,var(--panel));color:var(--hold);border-color:var(--hold)}
+@keyframes pulse{to{box-shadow:0 0 0 12px transparent}}
+.lab{font-size:12.5px;font-weight:500;color:var(--ink);margin-top:6px;white-space:nowrap}
+.node.todo .lab{color:var(--muted)}
+.sub{font-size:11px;color:var(--muted);min-height:15px}
+.node.running .sub{color:var(--run)}.node.hold .sub{color:var(--hold)}
+.bar{flex:1;min-width:14px;height:3px;border-radius:2px;background:var(--todo);margin-top:20px}
+.bar.done{background:var(--done)}
+.checks{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.checks .status{margin:0}
+.dlbox{margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--soft);border:1px solid var(--soft-line)}
+.dlbox.ready{background:var(--sky);border-color:color-mix(in srgb,var(--navy) 35%,transparent)}
+.dlt{font-size:14px;font-weight:700;color:var(--ink)}
+.dlbox:not(.ready) .dlt{font-weight:500;color:var(--muted)}
+a.btn.solid{background:var(--navy-btn);color:#fff;border-color:var(--navy-btn)}
+a.btn.solid:hover{filter:brightness(1.12);color:#fff}
+.ovt .rec{margin-top:4px;font-size:12.5px;color:var(--navy);background:var(--sky);border-radius:8px;padding:3px 8px;display:inline-block}
+.ovt td div.na{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="topbar"><b>ODA 수요분석</b><span>ODA 자료 · 아이디어 검토 참고자료 도구</span><span class="grow"></span><span>유사사례 자료: ODA 통합누리집 오픈데이터</span></div>
+<header>
+  <div class="brand"><div class="mark"></div><h1>ODA 수요분석 작업대<small>자료나 아이디어를 올리면 사실관계 확인용 참고 자료집을 만듭니다</small></h1></div>
+  <span class="chip" id="chipClaude">Claude 확인 중</span>
+  <span style="flex:1"></span>
+</header>
+<div class="hero"><div class="in">
+  <div><h2>수요(아이디어)를 올리면<br>동향, 유사사례, 기대효과까지 검토하여 관련 참고자료 도출</h2></div>
+  <span class="grow"></span>
+  <div class="stats"><div class="stat"><b id="stDem">0</b><span>업로드자료</span></div><div class="stat"><b id="stIdea">0</b><span>아이디어</span></div><div class="stat"><b id="stDone">0</b><span>완성 참고자료</span></div></div>
+</div></div>
+<div class="ovwrap"><div class="card" id="ovCard">
+  <div class="ovhead"><h2>수요 개요 표</h2><span class="grow"></span>
+    <span class="status">전체 내려받기</span>
+    <a class="btn" href="/api/overview/download/md" download>MD</a>
+    <a class="btn" href="/api/overview/download/json" download>JSON</a>
+    <a class="btn" href="/api/overview/download/hwpx" download>HWPX</a>
+    <a class="btn" href="/api/overview/download/pdf" download>PDF</a></div>
+  <div class="warnbox" id="claimBox" style="display:none"></div>
+  <div class="ovscroll"><table class="ovt" id="ovTable"></table></div>
+  <div class="status">원문에서 확인되지 않은 칸은 (해당없음)으로 두고, 유사사례 · 관련 사례를 참고한 추천값을 아래에 붙였습니다. 수총기관은 수원총괄기관입니다. 이 표와 목록은 이 브라우저에서 올린 자료만 보입니다.</div>
+</div></div>
+<main>
+  <section>
+    <div class="card">
+      <h2>사업계획서 또는 RFP, PCP 업로드</h2>
+      <input type="file" id="file" accept=".hwp,.hwpx,.pdf,.docx,.png,.jpg,.jpeg,.webp">
+      <label for="note">비고(선택)</label>
+      <input type="text" id="note" placeholder="예: RFP 2026-03 공고, 베트남 태양광">
+      <label for="outname">만들어질 파일 이름</label>
+      <div class="row" style="margin-top:0;flex-wrap:nowrap"><input type="text" id="outname" style="flex:1;min-width:0"><button class="primary" id="btnUpload" style="white-space:nowrap">올리고 시작</button></div>
+      <div class="status" id="upMsg"></div>
+    </div>
+    <div class="card">
+      <h2>아이디어 적기</h2>
+      <textarea id="idea" placeholder="생각나는 대로 적으세요. 예: 우즈벡 산업단지 에너지효율 사업은 EBRD가 이미 하고 있지 않나? 한국 EMS 기업이 들어갈 틈이 있을까"></textarea>
+      <div class="row"><button class="primary" id="btnIdea">관련 내용 찾아보기</button><span class="status" id="ideaMsg"></span></div>
+    </div>
+    <div class="card">
+      <h2>업로드 자료</h2>
+      <ul class="list" id="demandList"></ul>
+    </div>
+    <div class="card">
+      <h2>아이디어</h2>
+      <ul class="list" id="ideaList"></ul>
+    </div>
+  </section>
+  <section>
+    <div class="card" id="detail"><div class="empty">왼쪽에서 사업계획서 · RFP · PCP를 올리거나 아이디어를 적은 뒤, 목록에서 고르세요.</div></div>
+  </section>
+</main>
+<footer>ODA 수요분석 작업대 · 로컬 작업 도구 · 유사사례 출처: ODA 통합누리집 오픈데이터</footer>
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v; else if (k === "style") n.setAttribute("style", v); else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) n.append(k instanceof Node ? k : document.createTextNode(k ?? ""));
+  return n;
+};
+const api = async (url, opts = {}) => {
+  const r = await fetch(url, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || j.message || r.statusText);
+  return j;
+};
+const JOB_LABEL = {queued: "대기 중", running: "진행 중", done: "끝남", failed: "멈춤", interrupted: "중단됨"};
+const KIND_LABEL = {card: "개요 카드 작성", research: "유사사례 · 동향 · 기대효과 검토", idea: "아이디어 자료 찾기"};
+const FMTS = ["md", "json", "hwpx", "pdf"];
+
+let S = {demands: [], ideas: [], jobs: []};
+let sel = null;          // {type:'D'|'I', id}
+let tab = null;          // 문서 경로 또는 'log'
+let logTimer = null;
+
+async function refresh() {
+  try { S = await api("/api/state"); } catch (e) { return; }
+  const cc = $("#chipClaude");
+  cc.textContent = S.claude ? "자동 작업 준비됨" : "Claude CLI 없음";
+  cc.className = "chip " + (S.claude ? "ok" : "warn");
+  $("#stDem").textContent = S.demands.length;
+  $("#stIdea").textContent = S.ideas.length;
+  $("#stDone").textContent = S.demands.filter(d => d.complete).length + S.ideas.filter(i => i.complete).length;
+  const cb = $("#claimBox");
+  if (S.unclaimed) {
+    cb.style.display = "";
+    cb.replaceChildren(`주인 표시가 없는 예전 자료가 ${S.unclaimed}건 있습니다. 내 자료라면 가져오세요(가져오면 이 브라우저에서만 보입니다). `,
+      el("button", {onclick: async () => { await api("/api/claim", {method: "POST"}); refresh(); }}, "내 자료로 가져오기"));
+  } else cb.style.display = "none";
+  drawOverview();
+  drawLists();
+  if (sel) drawDetail(false);
+}
+
+// ---- 개요 표: (해당없음) 아래 (추천: …) ----
+const OVF = ["사업명", "수원국명", "수총기관", "수원기관", "수행기관", "사업기간", "사업비", "사업개요"];
+function ovCell(v) {
+  v = v || "(해당없음)";
+  const k = v.indexOf("(추천");
+  if (k >= 0) {
+    const base = v.slice(0, k).trim() || "(해당없음)";
+    return el("td", {}, el("div", {class: "na"}, base), el("div", {class: "rec"}, v.slice(k).trim()));
+  }
+  return el("td", {class: v === "(해당없음)" ? "na" : ""}, v);
+}
+function drawOverview() {
+  const t = $("#ovTable");
+  if (!S.demands.length) { t.replaceChildren(el("tr", {}, el("td", {class: "na"}, "아직 올린 자료가 없습니다. 아래에서 사업계획서 · RFP · PCP를 올리면 여기에 정리됩니다."))); return; }
+  t.replaceChildren(
+    el("tr", {}, el("th", {}, "자료"), ...OVF.map(f => el("th", {}, f))),
+    ...S.demands.map(d => el("tr", {class: "rw", onclick: () => pick("D", d.id)},
+      el("td", {}, d.id), ...OVF.map(f => ovCell((d.overview || {})[f])))));
+}
+
+// ---- 단계 시각화 ----
+function ring(pct, state) {
+  const r = 17, c = 2 * Math.PI * r, off = c * (1 - pct / 100);
+  const svg = `<svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="${r}" fill="none" stroke="var(--todo)" stroke-width="5"/><circle cx="22" cy="22" r="${r}" fill="none" stroke="${state === "done" ? "var(--done)" : state === "hold" ? "var(--hold)" : "var(--navy)"}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 22 22)"/></svg>`;
+  const w = el("div", {class: "ring"}); w.innerHTML = svg; w.append(el("span", {}, state === "done" ? "✓" : pct + "%")); return w;
+}
+function stateOf(it) {
+  if (it.complete) return "done";
+  if (it.busy) return "running";
+  if (it.steps.some(s => s.state === "hold")) return "hold";
+  return "todo";
+}
+const STATE_TEXT = {done: "완성", running: "진행 중", hold: "멈춤 · 다시 실행 필요", todo: "대기"};
+function miniPipe(steps) {
+  return el("div", {class: "mini"}, ...steps.map(s => el("span", {class: "seg " + s.state, title: s.label})));
+}
+function pipeline(steps) {
+  const w = el("div", {class: "pipe"});
+  steps.forEach((s, i) => {
+    w.append(el("div", {class: "node " + s.state},
+      el("div", {class: "bub"}, s.state === "done" ? "✓" : s.icon),
+      el("div", {class: "lab"}, s.label),
+      el("div", {class: "sub"}, s.state === "running" ? "진행 중" : s.state === "hold" ? "멈춤" : s.state === "done" ? "완료" : "")));
+    if (i < steps.length - 1) w.append(el("div", {class: "bar " + (s.state === "done" ? "done" : "")}));
+  });
+  return w;
+}
+
+function drawLists() {
+  const dl = $("#demandList"); dl.replaceChildren();
+  if (!S.demands.length) dl.append(el("li", {class: "s"}, "아직 없음"));
+  for (const d of S.demands) {
+    const name = d.overview && d.overview["사업명"] && !d.overview["사업명"].startsWith("(해당없음)") ? d.overview["사업명"] : (d.note || d.file);
+    const st = stateOf(d);
+    dl.append(el("li", {class: (sel?.type === "D" && sel.id === d.id ? "sel " : "") + "item", onclick: () => pick("D", d.id)},
+      ring(d.progress, st),
+      el("div", {class: "meta"},
+        el("div", {class: "t"}, d.id, el("span", {class: "badge " + st}, STATE_TEXT[st])),
+        el("div", {class: "s"}, name), miniPipe(d.steps))));
+  }
+  const il = $("#ideaList"); il.replaceChildren();
+  if (!S.ideas.length) il.append(el("li", {class: "s"}, "아직 없음"));
+  for (const i of S.ideas) {
+    const st = stateOf(i);
+    il.append(el("li", {class: (sel?.type === "I" && sel.id === i.id ? "sel " : "") + "item", onclick: () => pick("I", i.id)},
+      ring(i.progress, st),
+      el("div", {class: "meta"},
+        el("div", {class: "t"}, i.id, el("span", {class: "badge " + st}, STATE_TEXT[st])),
+        el("div", {class: "s"}, i.title), miniPipe(i.steps))));
+  }
+}
+function pick(type, id) { sel = {type, id}; tab = null; drawLists(); drawDetail(true); }
+
+function current() {
+  if (!sel) return null;
+  return (sel.type === "D" ? S.demands : S.ideas).find(x => x.id === sel.id) || null;
+}
+
+let lastSig = "";
+function drawDetail(force) {
+  const it = current();
+  if (!it) return;
+  const sig = JSON.stringify([it, tab]);
+  if (!force && sig === lastSig) return;
+  lastSig = sig;
+  const box = $("#detail"); box.replaceChildren();
+  const st = stateOf(it);
+  if (sel.type === "D") {
+    const name = it.overview && it.overview["사업명"] && !it.overview["사업명"].startsWith("(해당없음)") ? it.overview["사업명"] : it.file;
+    box.append(el("h2", {}, `${it.id} · ${name}`));
+    box.append(el("div", {class: "s"}, it.file + (it.note ? " · " + it.note : "")));
+  } else {
+    box.append(el("h2", {}, `${it.id} · 아이디어`));
+    box.append(el("div", {class: "s"}, it.title));
+  }
+  box.append(pipeline(it.steps));
+  if (it.checks && it.checks.length) box.append(el("div", {class: "checks"}, el("span", {class: "status"}, "내부 검수"),
+    ...it.checks.map(c => el("span", {class: "badge " + (c.state === "통과" ? "done" : "hold")}, `${c.label} ${c.state}`))));
+  if (it.job) {
+    box.append(el("div", {class: "status " + it.job.status}, "최근 작업: " + (KIND_LABEL[it.job.kind] || it.job.kind) + " · " + (JOB_LABEL[it.job.status] || it.job.status) + (it.job.started ? ` (${it.job.started} 시작)` : "")));
+    if (st === "hold") box.append(el("div", {class: "warnbox"}, "작업이 끝까지 가지 못했습니다(중지 또는 오류). '이어서 실행'을 누르면 멈춘 곳부터 다시 진행합니다. 작업 로그 탭에서 이유를 볼 수 있어요."));
+  }
+  box.append(actions(it));
+  const tabs = el("div", {class: "tabs"});
+  const docs = it.docs.map(p => ({key: p, label: docLabel(p)}));
+  if (it.job) docs.push({key: "log", label: "작업 로그"});
+  if (!tab || !docs.some(d => d.key === tab)) tab = pickDefaultTab(it, docs);
+  for (const d of docs) tabs.append(el("button", {class: d.key === tab ? "on" : "", onclick: () => { tab = d.key; drawDetail(true); }}, d.label));
+  box.append(tabs);
+  const body = el("div", {class: "doc", id: "docBody"});
+  box.append(body);
+  loadTab(it, body);
+}
+function docLabel(p) {
+  const n = p.split("/").pop();
+  const m = {"01_card.md": "개요 카드", "02_similar.md": "유사사례", "03_trend.md": "동향", "04_impact.md": "기대효과 · 영향", "05_brief.md": "검토 브리프",
+             "00_text.md": "원문 텍스트", "note.md": "정리", "idea.md": "메모"};
+  if (m[n]) return m[n];
+  return "검수 " + n.replace(/\.md$/, "").replace(/^G2/, "조사").replace(/^G3/, "분석").replace(/_\d{6}_/, " ").replace(/_/g, " ");
+}
+function pickDefaultTab(it, docs) {
+  if (it.job && ["queued", "running"].includes(it.job.status)) return "log";
+  if (sel.type === "I") return docs[0]?.key || null;
+  for (const k of ["05", "04", "03", "02", "01"]) {
+    if (it.steps.find(s => s.key === k)?.state === "done") { const d = docs.find(x => x.key.split("/").pop().startsWith(k + "_")); if (d) return d.key; }
+  }
+  return (docs.find(x => x.key.endsWith("01_card.md")) || docs[0])?.key || (it.job ? "log" : null);
+}
+async function loadTab(it, body) {
+  clearInterval(logTimer);
+  if (!tab) { body.append(el("div", {class: "empty"}, "아직 문서가 없습니다.")); return; }
+  if (tab === "log") {
+    const pre = el("pre", {class: "log"}, "불러오는 중…"); body.append(pre);
+    const pull = async () => {
+      try { const j = await api(`/api/job/${it.job.id}/log`); pre.textContent = j.log || "(아직 출력 없음)"; pre.scrollTop = pre.scrollHeight;
+        if (!["queued", "running"].includes(j.job.status)) clearInterval(logTimer); } catch (e) { pre.textContent = e.message; }
+    };
+    await pull(); logTimer = setInterval(pull, 3000);
+    return;
+  }
+  try {
+    const j = await api("/api/doc?path=" + encodeURIComponent(tab));
+    if (j.placeholders) body.append(el("div", {class: "ph"}, `아직 채우지 않은 칸 ${j.placeholders}개 (작업이 진행되면 채워집니다)`));
+    const div = el("div"); div.innerHTML = j.html;   // 서버에서 원문 HTML을 이스케이프한 뒤 마크다운만 변환
+    body.append(div);
+  } catch (e) { body.append(el("div", {class: "empty"}, e.message)); }
+}
+
+function actions(it) {
+  const wrap = el("div");
+  const msg = el("span", {class: "status"});
+  const run = async (fn) => { msg.textContent = "요청 중…"; try { await fn(); msg.textContent = ""; await refresh(); drawDetail(true); } catch (e) { msg.textContent = e.message; } };
+  const st = stateOf(it);
+  // 최종 검토 자료 내려받기
+  const dl = el("div", {class: "dlbox " + (it.complete ? "ready" : "")},
+    el("div", {class: "dlt"}, it.complete ? "최종 검토 자료집 내려받기" : (it.can_export ? "지금까지 정리된 자료 내려받기 (작업 중)" : "자료집은 개요 카드가 끝나면 내려받을 수 있어요")));
+  if (it.can_export) {
+    const base = sel.type === "D" ? `/api/demand/${it.id}/download/` : `/api/idea/${it.id}/download/`;
+    dl.append(el("div", {class: "row", style: "margin-top:8px"}, ...FMTS.map(f => el("a", {class: "btn" + (it.complete ? " solid" : ""), href: base + f, download: ""}, f.toUpperCase()))));
+  }
+  wrap.append(dl);
+  const row = el("div", {class: "row"});
+  if (it.busy) row.append(el("span", {class: "status running"}, "자동으로 진행 중입니다. 끝나면 위에서 자료집을 내려받을 수 있어요."));
+  else if (sel.type === "D" && !it.complete) row.append(el("button", {class: "primary", onclick: () => run(() => api(`/api/demand/${it.id}/run`, {method: "POST"}))}, st === "hold" ? "멈춘 곳부터 이어서 실행" : "이어서 실행"));
+  else if (sel.type === "D") row.append(el("button", {onclick: () => run(() => api(`/api/demand/${it.id}/run`, {method: "POST"}))}, "다시 검토하기"));
+  else row.append(el("button", {onclick: () => run(() => api(`/api/idea/${it.id}/run`, {method: "POST"}))}, "다시 찾아보기"));
+  row.append(msg);
+  wrap.append(row);
+  return wrap;
+}
+
+$("#btnUpload").onclick = async () => {
+  const f = $("#file").files[0];
+  if (!f) { $("#upMsg").textContent = "파일을 고르세요."; return; }
+  const fd = new FormData(); fd.append("file", f); fd.append("note", $("#note").value); fd.append("outname", $("#outname").value.trim());
+  $("#upMsg").textContent = "올리고 텍스트 추출 중…"; $("#btnUpload").disabled = true;
+  try { const j = await api("/api/upload", {method: "POST", body: fd}); $("#upMsg").textContent = `${j.id} 시작 — 끝까지 자동으로 진행합니다`; $("#file").value = ""; $("#note").value = ""; outDirty = false; await refresh(); setDefaultOutname(); pick("D", j.id); }
+  catch (e) { $("#upMsg").textContent = e.message; }
+  $("#btnUpload").disabled = false;
+};
+$("#btnIdea").onclick = async () => {
+  const text = $("#idea").value.trim();
+  if (!text) { $("#ideaMsg").textContent = "내용을 적으세요."; return; }
+  $("#btnIdea").disabled = true;
+  try { const j = await api("/api/idea", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text})}); $("#idea").value = ""; $("#ideaMsg").textContent = `${j.id} 시작`; await refresh(); pick("I", j.id); }
+  catch (e) { $("#ideaMsg").textContent = e.message; }
+  $("#btnIdea").disabled = false;
+};
+// 만들어질 파일 이름: 기본값을 넣어 두고, 사용자가 고치면 그대로 둔다
+let outDirty = false;
+function setDefaultOutname() {
+  if (outDirty) return;
+  const f = $("#file").files[0];
+  const stem = f ? f.name.replace(/\.[^.]+$/, "").replace(/^\d+\.\s*/, "").replace(/\[[^\]]*\]/g, "").replace(/[\\/:*?"<>|]/g, "_").trim().slice(0, 40) : "";
+  $("#outname").value = `${S.next_id || "D-01"}_${stem ? stem + "_" : ""}검토자료`;
+}
+$("#outname").addEventListener("input", () => { outDirty = $("#outname").value.trim() !== ""; });
+$("#file").addEventListener("change", setDefaultOutname);
+refresh().then(setDefaultOutname); setInterval(refresh, 4000);
+</script>
+</body>
+</html>
