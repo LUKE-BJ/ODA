@@ -88,13 +88,23 @@ def _clean(t: str) -> str:
     return t.strip()
 
 
-SCORE_WORDS = re.compile(r"채점|등급|점수|감점|가점|\d+점|매우 우수|우수|보통|미흡|과락|절충|택함|채택|보수적으로 .{0,6}판단|순위")
+SCORE_WORDS = re.compile(r"채점|등급|점수|감점|가점|\d+점|우수|보통|미흡|과락|절충|택함|채택|rubric|(?<!\d)순위")
+SCORE_PHRASES = [re.compile(x) for x in (
+    r"(?<=불명)으로\s*지속가능성\s*보수적[^;.]*",
+    r"→?\s*(로\s*)?(rubric\s*원칙상?\s*)?우수\s*불가(\([^)]*\))?", r"(으로)?\s*보수적(으로)?[^;.\[]*", r"\((매우 우수|우수|보통|미흡)[^)]*\)")]
 
 
 def neutral(t: str) -> str:
-    """점수 · 등급 · 채점 판단이 섞인 구절(; 로 나눈 토막)을 뺀다. 남는 것이 없으면 빈 문자열."""
-    segs = [x.strip() for x in re.split(r"[;；]", t) if x.strip()]
-    return "; ".join(x for x in segs if not SCORE_WORDS.search(x))
+    """점수 · 등급 · 채점 판단 문구를 지운 뒤, 그래도 남는 구절(; 또는 문장 단위)은 뺀다. 남는 것이 없으면 빈 문자열."""
+    t = str(t or "")
+    for rx in SCORE_PHRASES:
+        t = rx.sub("", t)
+    out = []
+    for part in re.split(r"\s*[;；]\s*", t):
+        keep = " ".join(x for x in re.split(r"(?<=[가-힣\])]\.)\s+", part.strip()) if x and not SCORE_WORDS.search(x))
+        if keep:
+            out.append(keep)
+    return "; ".join(out)
 
 
 def must_checks(sid: str, i: str, row: dict) -> list[dict]:
@@ -195,6 +205,7 @@ def aggregate(sid: str) -> dict:
                     "exclude": any(bool(p.get("exclude")) for p in per), "checks": checks})
     for r in out:
         r["must"] = must_checks(sid, r["id"], r)
+        r["pub"] = {**{k: neutral(r.get(k)) for k in ("certain", "uncertain", "split")}, "reasons": [neutral(x) for x in r.get("reasons") or []]}  # 화면 · 게시글에 내보내는 문구
     ordered = rank_order(out, lambda r: r["total"])
     for k, r in enumerate(ordered, 1):
         r["rank"] = k

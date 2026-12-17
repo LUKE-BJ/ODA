@@ -1512,7 +1512,7 @@ def result_summary(res: dict, ses: dict, has_files: bool, mode_note: str) -> str
          "| 안건 | 국가 | 사업비(억원) | 확인된 점 | 확인되지 않은 점 | 위원 의견이 갈린 점 |", "|:---|:---:|:---:|:---|:---|:---|"]
     for r in rows:
         b = r.get("budget")
-        L.append(f"| **{r['id']}** {cell(short(r['name']))} | {cell(r.get('country'))} | {f'{b:g}' if isinstance(b, (int, float)) else '—'} | {cell(r.get('certain'))} | {cell(r.get('uncertain'))} | {cell(r.get('split'))} |")
+        L.append(f"| **{r['id']}** {cell(short(r['name']))} | {cell(r.get('country'))} | {f'{b:g}' if isinstance(b, (int, float)) else '—'} | {cell(r.get('pub', {}).get('certain'))} | {cell(r.get('pub', {}).get('uncertain'))} | {cell(r.get('pub', {}).get('split'))} |")
     L += ["", "※ 같은 항목에서 원문의 값이 서로 다르면 한쪽만 고르지 않고 양쪽을 함께 확인합니다. 비어 있는 항목은 근거가 아니라 확인이 필요한 항목입니다.", "",
           "## 3. 확인 필요 사항 — 구두질의 · 사실확인", "",
           "가상 검토로 확정할 수 없어 실제 위원회에서 제안기관에 직접 묻거나 서류로 대조해야 할 것입니다. 중요도는 매기지 않았고 출처만 적었습니다.", "",
