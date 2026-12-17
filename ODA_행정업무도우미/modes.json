@@ -1,0 +1,55 @@
+{
+  "설명": "작업 모드(기본 · 심화) 설정. 목표골(goal)에 맞춰 묶음 크기 · 동시 실행 수 · 채점 횟수 · 조사 깊이(프롬프트 추가문)를 조율한다. 값을 고치면 서버를 다시 띄운 뒤부터 적용된다. 예상 시간 · 토큰은 '기준값 × 모드 배수'로 계산하고, 같은 모드로 실제 작업이 끝날 때마다 jobs/stats.jsonl에 실측을 쌓아 그 중앙값으로 바꾼다.",
+  "model": {"기본": "", "심화": ""},
+  "model_설명": "빈 칸이면 claude 기본 모델(현재 Sonnet 4.6)을 쓴다. 'sonnet' · 'opus' · 'haiku' 중에서 고를 수 있다. opus는 사용량이 크게 늘어난다.",
+  "baseline": {
+    "측정 기준": "예상치의 초기 기본값(가정). 실제 사용하면서 jobs/stats.jsonl의 값으로 바뀐다. fresh = 새 입력(캐시 생성 포함), out = 출력, total = 캐시 재읽기까지 합친 총 토큰.",
+    "wiki_unit": {"sec": 30.6, "fresh": 8900, "out": 2300, "total": 139000, "단위": "원자료 1건"},
+    "card": {"sec": 342, "fresh": 138000, "out": 20000, "total": 1670000, "단위": "프로젝트 1건"},
+    "research": {"sec": 804, "fresh": 198000, "out": 45800, "total": 3260000, "단위": "프로젝트 1건 (하위 에이전트 포함)"},
+    "opinion_call": {"sec": 162, "fresh": 63600, "out": 9400, "total": 617000, "단위": "위원 1명 × 안건 1건"},
+    "sum_call": {"sec": 60, "fresh": 20000, "out": 3000, "total": 150000, "단위": "위원 총평 1회 (가정값 — 측정 전)"},
+    "rank_unit": {"sec": 88, "fresh": 31900, "out": 5300, "total": 167000, "단위": "채점 1회 × 안건 1건"},
+    "files": {"sec": 1.0, "per_item_sec": 0.07, "extra_sec": 0.5, "extra_per_item_sec": 0.3, "단위": "스크립트 처리(토큰 없음)"}
+  },
+  "modes": {
+    "기본": {
+      "label": "기본 모드",
+      "summary": "빠르게 윤곽을 잡는다 — 핵심 사실만 확인하고 외부 조사 · 반복 검수는 줄인다.",
+      "goal": {
+        "wiki": "원자료 100건을 약 15분 안에. 라벨 9개를 원문에서 바로 뽑고 odakorea 조회는 생략.",
+        "research": "프로젝트 1건을 약 10분 안에. 핵심 사실 확인 + 한 장 브리프, 검수는 1회.",
+        "committee": "안건 6건을 약 12분 안에. 위원 의견은 짧게(웹 검색 없음), 순위 결정자 2회 채점.",
+        "files": "결과서 · 위원회 참고자료만 만든다(HWPX · PDF)."
+      },
+      "goal_sec": {"wiki_per_unit": 9, "research_per_unit": 600, "committee_per_item": 120},
+      "wiki": {"batch": 10, "max_width": 4, "time_mult": 0.85, "tok_mult": 0.8,
+        "extra": "【기본 모드 — 목표: 빠르게 라벨 확보】 odakorea 조회(ref_search.py)는 하지 않는다. 배정사유는 원문에서 확인한 근거 한 문장, 근거 칸은 60자 이내. 파일을 읽는 즉시 저장하고 다음으로 넘어간다."},
+      "research": {"time_mult": 0.5, "tok_mult": 0.5,
+        "extra_card": "【기본 모드 — 목표: 카드를 빠르게】 원문에서 직접 확인되는 값만 채운다. 빈 칸은 〔추정: 근거〕로 채우되 웹 검색은 하지 않는다.",
+        "extra_research": "【기본 모드 — 목표: 프로젝트 1건 약 10분, 핵심 사실 확인 + 한 장 브리프】 유사·동일사례는 ODA_목록검색.md 후보 중 상위 5건만, 동향조사는 핵심 출처 3~4개만(분야당 웹 검색 3회 이내), 영향력 분석은 6개 분야 각 2~3줄로 쓴다. 검수(G2 · G3)는 각각 1회만 한다: 보류여도 [필수]만 한 번 고치고 재판정 없이 남은 지적은 05_brief.md '모르는 것 · 빠진 단계'에 '검수 미해결: …'로 적고 마무리한다. 위 6) 개요 보완은 건너뛴다. check.py의 [필수]는 반드시 0건으로 만든다."},
+      "committee": {"max_width": 6, "rank_runs": 2, "op_time_mult": 0.6, "op_tok_mult": 0.5, "rank_time_mult": 0.7, "rank_tok_mult": 0.8, "sum_time_mult": 0.7, "sum_tok_mult": 0.7,
+        "extra_opinion": "【기본 모드 — 목표: 위원 의견을 짧게】 이 모드에서는 웹 검색을 하지 않는다(위의 '웹 검색 1~3회' 규정은 무시). 사전조사 파일(01~05)과 원문만 근거로 쓴다. 핵심 의견 3줄, 지표별 의견 표의 칸은 각 1~2문장, 질문은 2개로 쓴다.",
+        "extra_rank": "【기본 모드】 reasons는 각 80자 이내, checks는 안건당 3개 이내로 쓴다.",
+        "extra_sum": ""},
+      "files": {"extras": false}
+    },
+    "심화": {
+      "label": "심화 모드",
+      "summary": "근거까지 확인한다 — 외부 자료 대조 · 검수 반복 · 독립 채점 3회로 신뢰도를 높인다.",
+      "goal": {
+        "wiki": "원자료 100건을 약 40분 안에. 건마다 odakorea 실적을 조회해 배정사유에 수치를 쓰고 근거를 원문 위치와 함께 남김.",
+        "research": "프로젝트 1건을 약 19분 안에. 유사사례 · 동향 · 영향 분석 전체, 검수 G2 · G3 각 최대 2회, 개요 보완까지.",
+        "committee": "안건 6건을 약 28분 안에. 위원 의견에 사례 · 출처(웹 검색 1~3회), 순위 결정자 3회 독립 채점.",
+        "files": "결과서 · 참고자료에 더해 위원 검토의견서(A · B · C)와 안건별 사전조사 보고서 별첨(PDF)까지."
+      },
+      "goal_sec": {"wiki_per_unit": 24, "research_per_unit": 1140, "committee_per_item": 280},
+      "wiki": {"batch": 5, "max_width": 2, "time_mult": 1.5, "tok_mult": 1.5,
+        "extra": "【심화 모드 — 목표: 라벨을 근거까지 검증】 건마다 `py -I scripts/ref_search.py 국가 핵심어`로 odakorea 유사 실적을 조회하고 배정사유에 수치(건수 · 규모)를 쓴다. 근거 칸은 원문 위치와 짧은 인용을 반드시 함께 쓰고, 합계와 항목이 어긋나는 등 값이 서로 다르면 근거 칸에 그 사실을 적는다."},
+      "research": {"time_mult": 1.0, "tok_mult": 1.0, "extra_card": "", "extra_research": ""},
+      "committee": {"max_width": 3, "rank_runs": 3, "op_time_mult": 1.0, "op_tok_mult": 1.0, "rank_time_mult": 1.0, "rank_tok_mult": 1.0, "sum_time_mult": 1.0, "sum_tok_mult": 1.0,
+        "extra_opinion": "", "extra_rank": "", "extra_sum": ""},
+      "files": {"extras": true}
+    }
+  }
+}
